@@ -1,0 +1,153 @@
+{% extends "manufacturer/layout.html" %}
+{% block title %}{{ product.product_name }} | ProductSure{% endblock %}
+
+{% block mfg_content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+  <div>
+    <div class="ps-section-label">Product Record</div>
+    <h1 class="h3 fw-bold mb-1">{{ product.product_name }}</h1>
+    <div class="small text-muted">
+      Product ID: <span class="ps-mono">{{ product.product_uid }}</span> &bull;
+      Batch: <span class="ps-mono">{{ product.batch_number }}</span>
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('manufacturer.qr_codes', product_id=product.id) }}" class="btn btn-sm btn-outline-primary">QR Codes</a>
+    <a href="{{ url_for('manufacturer.journey_management', product_id=product.id) }}" class="btn btn-sm btn-outline-secondary">Journey Timeline</a>
+    <form method="post" action="{{ url_for('manufacturer.certificates') }}" class="d-inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="product_id" value="{{ product.id }}">
+      <button type="submit" class="btn btn-sm btn-ps-primary">Generate Certificate</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Permitted Product Update Form -->
+  <div class="col-lg-7">
+    <div class="ps-card p-4 mb-4">
+      <h2 class="h6 fw-bold mb-3">Product Specifications &amp; Permitted Updates</h2>
+      <form method="post" action="{{ url_for('manufacturer.product_detail', product_id=product.id) }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small text-muted">Product UID (Locked)</label>
+            <input type="text" class="form-control form-control-sm bg-light ps-mono" value="{{ product.product_uid }}" readonly>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small text-muted">Batch / Model (Locked)</label>
+            <input type="text" class="form-control form-control-sm bg-light ps-mono" value="{{ product.batch_number }} / {{ product.model_number }}" readonly>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Status</label>
+            <select name="status" class="form-select form-select-sm">
+              <option value="active" {% if product.status == 'active' %}selected{% endif %}>Active</option>
+              <option value="recalled" {% if product.status == 'recalled' %}selected{% endif %}>Recalled</option>
+              <option value="discontinued" {% if product.status == 'discontinued' %}selected{% endif %}>Discontinued</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Expiry Date</label>
+            <input type="date" name="expiry_date" class="form-control form-control-sm" value="{{ product.expiry_date.strftime('%Y-%m-%d') if product.expiry_date else '' }}">
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Description</label>
+            <textarea name="description" class="form-control form-control-sm" rows="3">{{ product.description }}</textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Replace Product Image (Optional)</label>
+            <input type="file" name="product_image" class="form-control form-control-sm" accept=".png,.jpg,.jpeg,.webp">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-sm btn-ps-accent">Update Permitted Fields</button>
+      </form>
+    </div>
+
+    <!-- Verification History for this product -->
+    <div class="ps-card">
+      <div class="ps-card-header">
+        <h2 class="h6 fw-bold mb-0">Recent Verification Records</h2>
+      </div>
+      <div class="table-responsive">
+        <table class="table ps-table mb-0">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Result</th>
+              <th>Repeat Count</th>
+              <th>Scanned (UTC)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in scans %}
+              <tr>
+                <td class="small">{{ s.verification_method.replace('_',' ')|title }}</td>
+                <td>
+                  <span class="badge {% if s.verification_result == 'VERIFIED' %}ps-badge-verified{% elif s.verification_result == 'SUSPICIOUS' %}ps-badge-suspicious{% else %}ps-badge-invalid{% endif %}">
+                    {{ s.verification_result }}
+                  </span>
+                </td>
+                <td class="small">{{ s.repeated_scan_count }}</td>
+                <td class="small text-muted">{{ s.scanned_at.strftime('%Y-%m-%d %H:%M') }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-3">No scans recorded for this product yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Blockchain + QR Pair -->
+  <div class="col-lg-5">
+    <div class="ps-card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 fw-bold mb-0">Blockchain Record Status</h2>
+        <span class="badge {% if blockchain.on_chain_verified %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
+          {{ blockchain.status_label }}
+        </span>
+      </div>
+      <p class="small text-muted mb-2">{{ blockchain.message }}</p>
+      <div class="small mb-3">
+        <div class="text-muted">SHA-256 Record Hash:</div>
+        <div class="ps-mono mb-2">{{ product.record_hash }}</div>
+        {% if blockchain.tx_hash %}
+          <div class="text-muted">Transaction Hash:</div>
+          <div class="ps-mono mb-1">{{ blockchain.tx_hash }}</div>
+          <div class="text-muted">Block #{{ blockchain.block_number }}</div>
+        {% endif %}
+      </div>
+      {% if not blockchain.on_chain_verified %}
+        <form method="post" action="{{ url_for('manufacturer.retry_blockchain_anchor', product_id=product.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-sm btn-outline-primary w-100">Anchor / Sync to Blockchain</button>
+        </form>
+      {% endif %}
+    </div>
+
+    <div class="ps-card p-4">
+      <h2 class="h6 fw-bold mb-3">Linked Authentication QR Codes</h2>
+      <div class="row g-3">
+        <div class="col-6 text-center">
+          <div class="small fw-semibold mb-1">Visible QR</div>
+          <img src="{{ url_for('manufacturer.serve_qr_image', product_id=product.id, qr_type='visible') }}" alt="Visible QR" class="img-fluid border rounded p-1 mb-2" style="max-width:140px;">
+          <div><a href="{{ url_for('manufacturer.serve_qr_image', product_id=product.id, qr_type='visible', download=1) }}" class="btn btn-xs btn-outline-secondary btn-sm">Download</a></div>
+        </div>
+        <div class="col-6 text-center">
+          <div class="small fw-semibold mb-1 text-danger">Hidden QR</div>
+          <img src="{{ url_for('manufacturer.serve_qr_image', product_id=product.id, qr_type='hidden') }}" alt="Hidden QR" class="img-fluid border rounded p-1 mb-2" style="max-width:140px;">
+          <div><a href="{{ url_for('manufacturer.serve_qr_image', product_id=product.id, qr_type='hidden', download=1) }}" class="btn btn-xs btn-outline-secondary btn-sm">Download</a></div>
+        </div>
+      </div>
+      {% if certificate %}
+        <hr>
+        <div class="d-flex justify-content-between align-items-center small">
+          <span class="ps-mono">{{ certificate.certificate_number }}</span>
+          <a href="{{ url_for('manufacturer.download_certificate', cert_number=certificate.certificate_number) }}" class="btn btn-sm btn-outline-primary">PDF</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Digital Authenticity Certificates | ProductSure{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="mb-4">
+        <div class="ps-section-label mb-1">Certificate Verification</div>
+        <h1 class="h2 fw-bold mb-2">Verify Digital Authenticity Certificate</h1>
+        <p class="text-muted mb-0">Look up an issued certificate number to verify its validity, inspect product details, and download the official PDF certificate.</p>
+      </div>
+
+      <div class="ps-card p-4 mb-4">
+        <form method="get" action="{{ url_for('public.certificates_lookup') }}">
+          <label for="cert-number" class="form-label small fw-semibold">Certificate Number</label>
+          <div class="input-group">
+            <input type="text" class="form-control ps-mono" id="cert-number" name="number" value="{{ cert_number|default('') }}" placeholder="e.g., CERT-PS-20261214-A1B2C3" required>
+            <button type="submit" class="btn btn-ps-primary px-4">Verify Certificate</button>
+          </div>
+        </form>
+      </div>
+
+      {% if searched %}
+        {% if certificate %}
+          <div class="ps-card p-4">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+              <div>
+                <span class="badge {% if certificate.is_valid %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %} mb-1">
+                  {{ 'VALID CERTIFICATE' if certificate.is_valid else 'REVOKED' }}
+                </span>
+                <h2 class="h5 fw-bold mb-0 ps-mono">{{ certificate.certificate_number }}</h2>
+              </div>
+              <a href="{{ url_for('public.download_certificate', cert_number=certificate.certificate_number) }}" class="btn btn-ps-accent btn-sm">
+                <i class="bi bi-download me-1"></i>Download PDF Certificate
+              </a>
+            </div>
+
+            <div class="alert alert-light border small mb-3">
+              <strong>Certificate Type:</strong>
+              {{ 'Product Registration Certificate (confirms manufacturer registration & dual-QR setup; does not replace physical hidden-QR scan)' if certificate.certificate_type == 'registration_certificate' else 'Physical Verification Proof' }}
+            </div>
+
+            <table class="table table-sm mb-3">
+              <tbody>
+                <tr><th class="text-muted">Product Name</th><td>{{ certificate.product.product_name }}</td></tr>
+                <tr><th class="text-muted">Product ID (UID)</th><td class="ps-mono">{{ certificate.product.product_uid }}</td></tr>
+                <tr><th class="text-muted">Manufacturer</th><td>{{ certificate.manufacturer.company_name }}</td></tr>
+                <tr><th class="text-muted">Brand / Batch</th><td>{{ certificate.product.brand_name }} / <span class="ps-mono">{{ certificate.product.batch_number }}</span></td></tr>
+                <tr><th class="text-muted">Visible QR Reference</th><td class="ps-mono">{{ certificate.visible_qr_reference }}</td></tr>
+                <tr><th class="text-muted">Issued At</th><td>{{ certificate.issued_at.strftime('%Y-%m-%d %H:%M UTC') }}</td></tr>
+                <tr><th class="text-muted">Blockchain Tx Reference</th><td class="ps-mono">{{ certificate.blockchain_tx_hash or 'Not yet anchored on-chain' }}</td></tr>
+              </tbody>
+            </table>
+
+            {% if blockchain %}
+              <div class="small text-muted">
+                Live Blockchain Integrity Check: <strong>{{ blockchain.status_label }}</strong> &mdash; {{ blockchain.message }}
+              </div>
+            {% endif %}
+          </div>
+        {% else %}
+          <div class="ps-card p-4 ps-status-invalid">
+            <div class="fw-bold">Certificate Not Found</div>
+            <div class="small">No certificate matching <span class="ps-mono">{{ cert_number }}</span> was found in the ProductSure registry.</div>
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

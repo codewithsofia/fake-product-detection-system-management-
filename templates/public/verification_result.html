@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Verification Result: {{ scan.verification_result }} | ProductSure{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-10">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <div class="ps-section-label">Verification Report #{{ scan.id }}</div>
+          <h1 class="h3 fw-bold mb-0">Product Verification Outcome</h1>
+        </div>
+        <div class="small text-muted">
+          Method: <span class="fw-semibold">{{ scan.verification_method.replace('_', ' ')|title }}</span> &bull;
+          {{ scan.scanned_at.strftime('%Y-%m-%d %H:%M UTC') }}
+        </div>
+      </div>
+
+      <!-- Primary Outcome Banner -->
+      {% if scan.verification_result == 'VERIFIED' %}
+        <div class="p-4 rounded mb-4 ps-status-verified">
+          <div class="d-flex align-items-start gap-3">
+            <i class="bi bi-check-circle-fill fs-2"></i>
+            <div>
+              <h2 class="h4 fw-bold mb-1">VERIFIED</h2>
+              <p class="mb-2">{{ scan.result_summary }}</p>
+              {% if scan.verification_method != 'physical_dual_qr' %}
+                <div class="small fw-semibold">
+                  Recommended Action: Online verification confirms registration only. Once you receive the item, perform
+                  <a href="{{ url_for('public.verify_physical', ref=scan.submitted_visible_ref or '') }}" class="alert-link">Physical Dual-QR Verification</a>
+                  using the hidden QR inside the packaging.
+                </div>
+              {% else %}
+                <div class="small">
+                  Recommended Action: Dual-QR cryptographic match confirmed. Total recorded hidden-QR scans for this product: <strong>{{ scan.repeated_scan_count }}</strong>.
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% elif scan.verification_result == 'SUSPICIOUS' %}
+        <div class="p-4 rounded mb-4 ps-status-suspicious">
+          <div class="d-flex align-items-start gap-3">
+            <i class="bi bi-exclamation-triangle-fill fs-2"></i>
+            <div>
+              <h2 class="h4 fw-bold mb-1">SUSPICIOUS</h2>
+              <p class="mb-2">{{ scan.result_summary }}</p>
+              <div class="small fw-semibold">
+                Recommended Action: Inspect packaging seals carefully, confirm purchase origin directly with the manufacturer, or
+                <a href="{{ url_for('public.report_product', product_uid=product.product_uid if product else '') }}" class="alert-link">submit a suspicious product report</a>.
+              </div>
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <div class="p-4 rounded mb-4 ps-status-invalid">
+          <div class="d-flex align-items-start gap-3">
+            <i class="bi bi-x-octagon-fill fs-2"></i>
+            <div>
+              <h2 class="h4 fw-bold mb-1">INVALID / FAKE WARNING</h2>
+              <p class="mb-2">{{ scan.result_summary }}</p>
+              <div class="small fw-semibold">
+                Recommended Action: Do not trust or consume this product without manufacturer confirmation.
+                <a href="{{ url_for('public.report_product', product_uid=scan.submitted_product_uid or '') }}" class="alert-link">Report this product immediately</a>.
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+
+      {% if product %}
+        <div class="row g-4">
+          <!-- Product Summary Card -->
+          <div class="col-lg-7">
+            <div class="ps-card p-4 h-100">
+              <div class="d-flex justify-content-between align-items-start mb-3">
+                <h2 class="h5 fw-bold mb-0">Registered Product Details</h2>
+                <span class="badge {% if product.status == 'active' %}bg-success-subtle text-success{% elif product.status == 'recalled' %}bg-danger-subtle text-danger{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                  Status: {{ product.status|upper }}
+                </span>
+              </div>
+
+              {% if product.image_path %}
+                <div class="mb-3">
+                  <img src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.product_name }}" class="img-fluid rounded border" style="max-height: 200px; object-fit: cover;">
+                </div>
+              {% endif %}
+
+              <table class="table table-sm mb-3">
+                <tbody>
+                  <tr><th class="text-muted w-35">Product Name</th><td class="fw-semibold">{{ product.product_name }}</td></tr>
+                  <tr><th class="text-muted">Product ID (UID)</th><td class="ps-mono">{{ product.product_uid }}</td></tr>
+                  <tr><th class="text-muted">Brand</th><td>{{ product.brand_name }}</td></tr>
+                  <tr><th class="text-muted">Manufacturer</th><td>{{ product.manufacturer.company_name }} ({{ product.manufacturer.country }})</td></tr>
+                  <tr><th class="text-muted">Category / Model</th><td>{{ product.category }} / {{ product.model_number }}</td></tr>
+                  <tr><th class="text-muted">Batch Number</th><td class="ps-mono">{{ product.batch_number }}</td></tr>
+                  <tr><th class="text-muted">Manufacturing Date</th><td>{{ product.manufacturing_date.strftime('%Y-%m-%d') }}</td></tr>
+                  {% if product.expiry_date %}
+                    <tr><th class="text-muted">Expiry Date</th><td>{{ product.expiry_date.strftime('%Y-%m-%d') }}</td></tr>
+                  {% endif %}
+                  <tr><th class="text-muted">Manufacturing Location</th><td>{{ product.manufacturing_location }}</td></tr>
+                </tbody>
+              </table>
+
+              <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('public.product_details', product_uid=product.product_uid) }}" class="btn btn-sm btn-outline-primary">Full Product Details</a>
+                <a href="{{ url_for('public.product_journey', product_uid=product.product_uid) }}" class="btn btn-sm btn-outline-secondary">View Journey Timeline</a>
+                {% if certificate %}
+                  <a href="{{ url_for('public.download_certificate', cert_number=certificate.certificate_number) }}" class="btn btn-sm btn-ps-primary">
+                    <i class="bi bi-file-earmark-pdf me-1"></i>Download Registration Certificate
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- Blockchain & Journey Snapshot -->
+          <div class="col-lg-5">
+            <div class="ps-card p-4 mb-4">
+              <h2 class="h6 fw-bold mb-2"><i class="bi bi-link-45deg me-1 text-primary"></i> Blockchain Record Verification</h2>
+              {% if blockchain %}
+                <div class="mb-2">
+                  <span class="badge {% if blockchain.on_chain_verified %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                    {{ blockchain.status_label }}
+                  </span>
+                </div>
+                <p class="small text-muted mb-2">{{ blockchain.message }}</p>
+                <div class="small">
+                  <div class="text-muted">Record SHA-256:</div>
+                  <div class="ps-mono mb-2">{{ blockchain.recomputed_hash }}</div>
+                  {% if blockchain.tx_hash %}
+                    <div class="text-muted">Transaction Reference:</div>
+                    <div class="ps-mono">{{ blockchain.tx_hash }}</div>
+                  {% endif %}
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="ps-card p-4">
+              <h2 class="h6 fw-bold mb-3">Registered Journey Summary</h2>
+              {% if journey %}
+                <div class="ps-timeline">
+                  {% for ev in journey %}
+                    <div class="ps-timeline-item">
+                      <span class="ps-timeline-dot {% if ev.status == 'Correction' %}correction{% endif %}"></span>
+                      <div class="fw-semibold small">{{ ev.stage }} &mdash; <span class="badge bg-light text-dark border">{{ ev.status }}</span></div>
+                      <div class="small text-muted">{{ ev.organization_name }} &bull; {{ ev.location }}</div>
+                      <div class="small text-muted">{{ ev.event_timestamp.strftime('%Y-%m-%d %H:%M') }}</div>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <div class="small text-muted">No journey events recorded yet.</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <div class="ps-card p-4">
+          <h2 class="h6 fw-bold mb-2">No Registered Product Found</h2>
+          <p class="small text-muted mb-3">
+            The submitted identifier (<span class="ps-mono">{{ scan.submitted_product_uid or scan.submitted_visible_ref or 'N/A' }}</span>) does not correspond to an active product record in ProductSure.
+          </p>
+          <a href="{{ url_for('public.verify_hub') }}" class="btn btn-sm btn-outline-primary me-2">Try Another Verification</a>
+          <a href="{{ url_for('public.report_product', product_uid=scan.submitted_product_uid or '') }}" class="btn btn-sm btn-danger">Report Counterfeit</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

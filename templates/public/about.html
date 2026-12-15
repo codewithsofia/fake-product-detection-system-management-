@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}About ProductSure | ProductSure{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="ps-section-label mb-1">Platform Architecture</div>
+      <h1 class="h2 fw-bold mb-3">About ProductSure</h1>
+      <p class="text-muted mb-4">
+        ProductSure is a centralized product authentication and supply-chain verification platform built for manufacturers and consumers to detect counterfeit goods, packaging tampering, and cloned QR labels.
+      </p>
+
+      <div class="row g-4 mb-4">
+        <div class="col-md-6">
+          <div class="ps-card p-4 h-100">
+            <h2 class="h5 fw-bold mb-2">Why Single QR Codes Are Not Enough</h2>
+            <p class="small text-muted mb-0">
+              A standard QR code printed on the outside of a retail box can be photographed and reprinted on counterfeit packaging. ProductSure solves this by pairing the public visible QR with a second concealed authentication QR token placed inside the tamper-evident seal.
+            </p>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="ps-card p-4 h-100">
+            <h2 class="h5 fw-bold mb-2">Cryptographic Record Integrity</h2>
+            <p class="small text-muted mb-0">
+              Core product attributes and supply-chain journey records are hashed with SHA-256 and anchored to our Solidity smart contract (<span class="ps-mono">ProductSureRegistry</span>). Anyone verifying a product can compare live database records against the immutable on-chain hash.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="ps-card p-4">
+        <h2 class="h5 fw-bold mb-3">Core Capabilities</h2>
+        <div class="row g-3 small">
+          <div class="col-md-6"><i class="bi bi-check2-circle text-primary me-2"></i>Manufacturer onboarding, product registry &amp; batch management</div>
+          <div class="col-md-6"><i class="bi bi-check2-circle text-primary me-2"></i>Separate visible &amp; unguessable hidden QR code generation</div>
+          <div class="col-md-6"><i class="bi bi-check2-circle text-primary me-2"></i>No-login public verification for physical &amp; online products</div>
+          <div class="col-md-6"><i class="bi bi-check2-circle text-primary me-2"></i>Append-only product journey tracking with correction auditing</div>
+          <div class="col-md-6"><i class="bi bi-check2-circle text-primary me-2"></i>Downloadable PDF authenticity registration certificates</div>
+          <div class="col-md-6"><i class="bi bi-check2-circle text-primary me-2"></i>Duplicate QR scan detection &amp; customer reporting workflow</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

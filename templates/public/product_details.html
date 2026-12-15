@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ product.product_name }} – Product Details | ProductSure{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+    <div>
+      <div class="ps-section-label mb-1">Registered Product Record</div>
+      <h1 class="h2 fw-bold mb-1">{{ product.product_name }}</h1>
+      <div class="text-muted small">
+        Brand: <strong>{{ product.brand_name }}</strong> &bull;
+        Product ID: <span class="ps-mono">{{ product.product_uid }}</span>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('public.verify_physical', ref=product.visible_qr.reference_code if product.visible_qr else '') }}" class="btn btn-ps-accent btn-sm">
+        Verify Physical Unit
+      </a>
+      <a href="{{ url_for('public.product_journey', product_uid=product.product_uid) }}" class="btn btn-outline-primary btn-sm">
+        Supply-Chain Journey
+      </a>
+      {% if certificate %}
+        <a href="{{ url_for('public.download_certificate', cert_number=certificate.certificate_number) }}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-file-earmark-pdf me-1"></i>Download Certificate
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="ps-card p-4">
+        <div class="row g-4">
+          {% if product.image_path %}
+            <div class="col-md-4">
+              <img src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.product_name }}" class="img-fluid rounded border w-100" style="max-height: 240px; object-fit: cover;">
+            </div>
+          {% endif %}
+          <div class="{% if product.image_path %}col-md-8{% else %}col-12{% endif %}">
+            <h2 class="h6 fw-bold text-uppercase text-muted mb-3">Specifications &amp; Batch Metadata</h2>
+            <table class="table table-sm mb-3">
+              <tbody>
+                <tr><th class="text-muted">Manufacturer</th><td>{{ product.manufacturer.company_name }} ({{ product.manufacturer.country }})</td></tr>
+                <tr><th class="text-muted">Category</th><td>{{ product.category }}</td></tr>
+                <tr><th class="text-muted">Model Number</th><td class="ps-mono">{{ product.model_number }}</td></tr>
+                <tr><th class="text-muted">Batch Number</th><td class="ps-mono">{{ product.batch_number }}</td></tr>
+                <tr><th class="text-muted">Manufacturing Date</th><td>{{ product.manufacturing_date.strftime('%Y-%m-%d') }}</td></tr>
+                <tr><th class="text-muted">Expiry Date</th><td>{{ product.expiry_date.strftime('%Y-%m-%d') if product.expiry_date else 'Not Applicable' }}</td></tr>
+                <tr><th class="text-muted">Manufacturing Location</th><td>{{ product.manufacturing_location }}</td></tr>
+                <tr><th class="text-muted">Status</th><td><span class="badge bg-primary-subtle text-primary">{{ product.status|upper }}</span></td></tr>
+                <tr><th class="text-muted">Visible QR Reference</th><td class="ps-mono">{{ product.visible_qr.reference_code if product.visible_qr else 'N/A' }}</td></tr>
+              </tbody>
+            </table>
+            <h3 class="h6 fw-bold">Product Description</h3>
+            <p class="small text-muted mb-0">{{ product.description }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="ps-card p-4 mb-4">
+        <h2 class="h6 fw-bold mb-2">Blockchain Integrity</h2>
+        <span class="badge {% if blockchain.on_chain_verified %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %} mb-2">
+          {{ blockchain.status_label }}
+        </span>
+        <p class="small text-muted mb-2">{{ blockchain.message }}</p>
+        <div class="small">
+          <div class="text-muted">Record Hash:</div>
+          <div class="ps-mono mb-2">{{ blockchain.recomputed_hash }}</div>
+          {% if blockchain.tx_hash %}
+            <div class="text-muted">Confirmed Tx Hash:</div>
+            <div class="ps-mono">{{ blockchain.tx_hash }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="ps-card p-4">
+        <h2 class="h6 fw-bold mb-2">Suspicious Item?</h2>
+        <p class="small text-muted mb-3">If the physical packaging or QR behavior looks tampered with, submit a report to notify the manufacturer.</p>
+        <a href="{{ url_for('public.report_product', product_uid=product.product_uid) }}" class="btn btn-sm btn-outline-danger w-100">
+          Report Suspicious Product
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

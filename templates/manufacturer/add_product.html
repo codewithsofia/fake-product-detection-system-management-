@@ -1,0 +1,68 @@
+{% extends "manufacturer/layout.html" %}
+{% block title %}Register Product | ProductSure{% endblock %}
+
+{% block mfg_content %}
+<div class="mb-4">
+  <div class="ps-section-label">Product Onboarding</div>
+  <h1 class="h3 fw-bold mb-1">Register New Product</h1>
+  <p class="text-muted small mb-0">Registers product metadata, generates unique visible &amp; hidden QR codes, initializes journey history, and anchors the SHA-256 record hash on-chain.</p>
+</div>
+
+<div class="ps-card p-4" style="max-width: 960px;">
+  <form method="post" action="{{ url_for('manufacturer.add_product') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Product Name *</label>
+        <input type="text" name="product_name" class="form-control" value="{{ form_data.get('product_name','') }}" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Brand Name *</label>
+        <input type="text" name="brand_name" class="form-control" value="{{ form_data.get('brand_name','') }}" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Unique Product ID *</label>
+        <input type="text" name="product_uid" class="form-control ps-mono" value="{{ form_data.get('product_uid','') }}" required placeholder="e.g., PS-MED-2026-001">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Product Category *</label>
+        <input type="text" name="category" class="form-control" value="{{ form_data.get('category','') }}" required placeholder="e.g., Medical Device, Audio">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Model Number *</label>
+        <input type="text" name="model_number" class="form-control ps-mono" value="{{ form_data.get('model_number','') }}" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Batch Number *</label>
+        <input type="text" name="batch_number" class="form-control ps-mono" value="{{ form_data.get('batch_number','') }}" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Manufacturing Date *</label>
+        <input type="date" name="manufacturing_date" class="form-control" value="{{ form_data.get('manufacturing_date','') }}" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Expiry Date (If Applicable)</label>
+        <input type="date" name="expiry_date" class="form-control" value="{{ form_data.get('expiry_date','') }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Manufacturing Location *</label>
+        <input type="text" name="manufacturing_location" class="form-control" value="{{ form_data.get('manufacturing_location','') }}" required placeholder="City, Country / Facility">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Product Image (PNG/JPG/WEBP, max 5 MB)</label>
+        <input type="file" name="product_image" class="form-control" accept=".png,.jpg,.jpeg,.webp">
+      </div>
+      <div class="col-12">
+        <label class="form-label small fw-semibold">Product Description *</label>
+        <textarea name="description" class="form-control" rows="3" required>{{ form_data.get('description','') }}</textarea>
+      </div>
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+      <button type="submit" class="btn btn-ps-accent px-4">Register Product &amp; Generate QR Pair</button>
+      <a href="{{ url_for('manufacturer.manage_products') }}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

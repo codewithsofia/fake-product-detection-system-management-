@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Physical Product Verification | ProductSure{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-10">
+      <div class="mb-4">
+        <div class="ps-section-label mb-1">Dual-QR Authentication</div>
+        <h1 class="h2 fw-bold mb-2">Physical Product Verification</h1>
+        <p class="text-muted mb-0">Authenticate a physical item by verifying both the exterior visible QR code and the concealed hidden QR code.</p>
+      </div>
+
+      <div class="alert alert-info border mb-4">
+        <div class="fw-semibold mb-1"><i class="bi bi-info-circle me-1"></i> How to locate the Hidden Authentication QR Code</div>
+        <div class="small">
+          Check beneath the tamper-evident security seal, under the scratch-off silver authentication label, or printed on the inside flap of the retail box. Only reveal and scan the hidden QR after inspecting the outer visible QR.
+        </div>
+      </div>
+
+      <form method="post" action="{{ url_for('public.verify_physical') }}" id="physical-verify-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="row g-4">
+          <!-- Step 1: Visible QR -->
+          <div class="col-lg-6">
+            <div class="ps-card p-4 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0"><span class="badge bg-primary me-2">1</span> Outer Visible QR Code</h2>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btn-cam-visible">
+                  <i class="bi bi-camera me-1"></i>Scan with Camera
+                </button>
+              </div>
+
+              <div id="visible-qr-region" class="ps-scanner-region mb-3 d-flex align-items-center justify-content-center text-muted small">
+                Camera preview appears here when scanning
+              </div>
+
+              <div class="mb-2">
+                <label class="form-label small fw-semibold">Upload Visible QR Image (Optional)</label>
+                <input type="file" accept="image/*" class="form-control form-control-sm" id="visible-qr-file">
+              </div>
+
+              <div class="mb-3">
+                <label for="visible_qr" class="form-label small fw-semibold">Visible QR Reference / URL *</label>
+                <div class="input-group">
+                  <input type="text" class="form-control ps-mono" id="visible_qr" name="visible_qr" value="{{ prefill_ref|default('') }}" placeholder="PSV-... or verification URL" required>
+                  <button type="button" class="btn btn-outline-secondary" id="btn-lookup-visible">Check Product</button>
+                </div>
+                <div id="visible-status" class="small mt-1"></div>
+              </div>
+
+              <div id="visible-product-preview" class="d-none border rounded p-3 bg-light small">
+                <div class="fw-bold text-dark" id="vp-name"></div>
+                <div class="text-muted">Brand: <span id="vp-brand"></span> | Manufacturer: <span id="vp-mfg"></span></div>
+                <div class="text-muted">Product ID: <span class="ps-mono" id="vp-uid"></span> | Batch: <span id="vp-batch"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Hidden QR -->
+          <div class="col-lg-6">
+            <div class="ps-card p-4 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0"><span class="badge bg-dark me-2">2</span> Hidden Authentication QR Code</h2>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btn-cam-hidden">
+                  <i class="bi bi-camera me-1"></i>Scan with Camera
+                </button>
+              </div>
+
+              <div id="hidden-qr-region" class="ps-scanner-region mb-3 d-flex align-items-center justify-content-center text-muted small">
+                Camera preview appears here when scanning
+              </div>
+
+              <div class="mb-2">
+                <label class="form-label small fw-semibold">Upload Hidden QR Image (Optional)</label>
+                <input type="file" accept="image/*" class="form-control form-control-sm" id="hidden-qr-file">
+              </div>
+
+              <div class="mb-3">
+                <label for="hidden_qr" class="form-label small fw-semibold">Hidden Authentication Token *</label>
+                <input type="text" class="form-control ps-mono" id="hidden_qr" name="hidden_qr" placeholder="PSH-..." required autocomplete="off">
+                <div id="hidden-status" class="small mt-1"></div>
+              </div>
+
+              <div class="border-top pt-3 mt-3">
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" id="location_consent" name="location_consent">
+                  <label class="form-check-label small" for="location_consent">
+                    Optionally share my city/location to help detect regional counterfeit cloning
+                  </label>
+                </div>
+                <input type="text" class="form-control form-control-sm" id="scan_location" name="scan_location" placeholder="City / Region (only stored if checked above)" disabled>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 d-flex justify-content-end gap-2">
+          <a href="{{ url_for('public.verify_hub') }}" class="btn btn-outline-secondary">Back</a>
+          <button type="submit" class="btn btn-ps-accent px-4 py-2">
+            <i class="bi bi-shield-check me-2"></i>Run Dual-QR Verification
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/html5-qrcode.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/qr-scanner.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const lookupBtn = document.getElementById("btn-lookup-visible");
+  const visibleInput = document.getElementById("visible_qr");
+  const previewBox = document.getElementById("visible-product-preview");
+  const visibleStatus = document.getElementById("visible-status");
+
+  async function lookupVisible() {
+    const val = visibleInput.value.trim();
+    if (!val) return;
+    try {
+      const resp = await fetch("/api/verify/visible-lookup", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCsrfToken()
+        },
+        body: JSON.stringify({ visible_qr: val })
+      });
+      const data = await resp.json();
+      if (resp.ok && data.found) {
+        document.getElementById("vp-name").textContent = data.product.product_name;
+        document.getElementById("vp-brand").textContent = data.product.brand_name;
+        document.getElementById("vp-mfg").textContent = data.product.manufacturer_name;
+        document.getElementById("vp-uid").textContent = data.product.product_uid;
+        document.getElementById("vp-batch").textContent = data.product.batch_number;
+        previewBox.classList.remove("d-none");
+        visibleStatus.textContent = "Visible QR recognized. Now scan the hidden authentication QR code.";
+        visibleStatus.className = "small text-success mt-1";
+      } else {
+        previewBox.classList.add("d-none");
+        visibleStatus.textContent = data.error || "Visible QR not found.";
+        visibleStatus.className = "small text-danger mt-1";
+      }
+    } catch (e) {
+      visibleStatus.textContent = "Lookup request failed.";
+      visibleStatus.className = "small text-danger mt-1";
+    }
+  }
+
+  lookupBtn.addEventListener("click", lookupVisible);
+  if (visibleInput.value.trim()) {
+    lookupVisible();
+  }
+
+  const visScanner = new ProductSureScanner("visible-qr-region", "visible_qr", "visible-status", lookupVisible);
+  const hidScanner = new ProductSureScanner("hidden-qr-region", "hidden_qr", "hidden-status");
+
+  document.getElementById("btn-cam-visible").addEventListener("click", () => visScanner.startCamera());
+  document.getElementById("btn-cam-hidden").addEventListener("click", () => hidScanner.startCamera());
+
+  document.getElementById("visible-qr-file").addEventListener("change", (e) => {
+    if (e.target.files[0]) visScanner.scanImageFile(e.target.files[0]);
+  });
+  document.getElementById("hidden-qr-file").addEventListener("change", (e) => {
+    if (e.target.files[0]) hidScanner.scanImageFile(e.target.files[0]);
+  });
+
+  const consentCb = document.getElementById("location_consent");
+  const locInput = document.getElementById("scan_location");
+  consentCb.addEventListener("change", () => {
+    locInput.disabled = !consentCb.checked;
+    if (!consentCb.checked) locInput.value = "";
+  });
+});
+</script>
+{% endblock %}

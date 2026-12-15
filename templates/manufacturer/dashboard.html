@@ -1,0 +1,127 @@
+{% extends "manufacturer/layout.html" %}
+{% block title %}Manufacturer Dashboard | ProductSure{% endblock %}
+
+{% block mfg_content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <div class="ps-section-label">Manufacturer Overview</div>
+    <h1 class="h3 fw-bold mb-0">{{ manufacturer.company_name }}</h1>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <span class="badge text-wrap text-start {% if bc_status.connected and bc_status.contract_deployed %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning-emphasis{% endif %} px-3 py-2">
+      <i class="bi bi-hdd-network me-1"></i>
+      {% if bc_status.connected and bc_status.contract_deployed %}
+        {{ bc_status.network_name }} Connected (Block #{{ bc_status.block_number }})
+      {% else %}
+        Blockchain Node Offline
+      {% endif %}
+    </span>
+    <a href="{{ url_for('manufacturer.add_product') }}" class="btn btn-ps-accent btn-sm">
+      <i class="bi bi-plus-lg me-1"></i>Register Product
+    </a>
+  </div>
+</div>
+
+<!-- Database-Derived KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="ps-card p-3 h-100">
+      <div class="ps-stat-label">Registered Products</div>
+      <div class="ps-stat-value mt-1">{{ total_products }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="ps-card p-3 h-100">
+      <div class="ps-stat-label">QR Codes Generated</div>
+      <div class="ps-stat-value mt-1">{{ total_qrs }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="ps-card p-3 h-100">
+      <div class="ps-stat-label">Successful Verifications</div>
+      <div class="ps-stat-value mt-1 text-success">{{ total_verified_scans }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="ps-card p-3 h-100">
+      <div class="ps-stat-label">Flagged / Suspicious Scans</div>
+      <div class="ps-stat-value mt-1 {% if suspicious_scans > 0 %}text-warning{% endif %}">{{ suspicious_scans }}</div>
+      <div class="small text-muted">{{ open_alerts_count }} open alerts</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Recent Product Registrations -->
+  <div class="col-lg-6">
+    <div class="ps-card">
+      <div class="ps-card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Recent Product Registrations</h2>
+        <a href="{{ url_for('manufacturer.manage_products') }}" class="small text-decoration-none">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table ps-table mb-0">
+          <thead>
+            <tr>
+              <th>Product ID</th>
+              <th>Name</th>
+              <th>Batch</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in recent_products %}
+              <tr>
+                <td><a href="{{ url_for('manufacturer.product_detail', product_id=p.id) }}" class="ps-mono text-decoration-none">{{ p.product_uid }}</a></td>
+                <td>{{ p.product_name }}</td>
+                <td class="ps-mono">{{ p.batch_number }}</td>
+                <td><span class="badge bg-primary-subtle text-primary">{{ p.status|upper }}</span></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-muted text-center py-4">No products registered yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Verification Activity -->
+  <div class="col-lg-6">
+    <div class="ps-card">
+      <div class="ps-card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Recent Verification Activity</h2>
+        <a href="{{ url_for('manufacturer.scan_activity') }}" class="small text-decoration-none">Monitor Scans</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table ps-table mb-0">
+          <thead>
+            <tr>
+              <th>Product ID</th>
+              <th>Method</th>
+              <th>Result</th>
+              <th>Time (UTC)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in recent_scans %}
+              <tr>
+                <td class="ps-mono">{{ s.submitted_product_uid or s.submitted_visible_ref or 'N/A' }}</td>
+                <td class="small">{{ s.verification_method.replace('_', ' ')|title }}</td>
+                <td>
+                  <span class="badge {% if s.verification_result == 'VERIFIED' %}ps-badge-verified{% elif s.verification_result == 'SUSPICIOUS' %}ps-badge-suspicious{% else %}ps-badge-invalid{% endif %}">
+                    {{ s.verification_result }}
+                  </span>
+                </td>
+                <td class="small text-muted">{{ s.scanned_at.strftime('%Y-%m-%d %H:%M') }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-muted text-center py-4">No verification scans recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

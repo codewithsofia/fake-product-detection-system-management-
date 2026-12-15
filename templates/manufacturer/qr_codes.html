@@ -1,0 +1,80 @@
+{% extends "manufacturer/layout.html" %}
+{% block title %}QR Code Generation | ProductSure{% endblock %}
+
+{% block mfg_content %}
+<div class="mb-4">
+  <div class="ps-section-label">Packaging Security</div>
+  <h1 class="h3 fw-bold mb-1">Dual-QR Code Generation &amp; Printing</h1>
+  <p class="text-muted small mb-0">Download outer visible QR codes and confidential hidden authentication QR codes for packaging production. Hidden tokens are never exposed on public APIs.</p>
+</div>
+
+<div class="ps-card p-3 mb-4">
+  <form method="get" action="{{ url_for('manufacturer.qr_codes') }}" class="row g-2 align-items-end">
+    <div class="col-md-8">
+      <label class="form-label small fw-semibold">Select Registered Product</label>
+      <select name="product_id" class="form-select form-select-sm" onchange="this.form.submit()">
+        {% for p in products %}
+          <option value="{{ p.id }}" {% if selected_product and selected_product.id == p.id %}selected{% endif %}>
+            {{ p.product_uid }} &mdash; {{ p.product_name }} (Batch {{ p.batch_number }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <button type="submit" class="btn btn-sm btn-ps-primary">Load QR Pair</button>
+    </div>
+  </form>
+</div>
+
+{% if selected_product %}
+  <div class="row g-4">
+    <div class="col-md-6">
+      <div class="ps-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="badge bg-primary-subtle text-primary">1. Exterior Packaging</span>
+          <span class="small text-muted">Scans: {{ selected_product.visible_qr.total_scans if selected_product.visible_qr else 0 }}</span>
+        </div>
+        <h2 class="h5 fw-bold mb-2">Visible QR Code</h2>
+        <p class="small text-muted mb-3">Printed on outer retail packaging. Encodes the public verification reference URL.</p>
+        <div class="ps-qr-box mb-3">
+          <img src="{{ url_for('manufacturer.serve_qr_image', product_id=selected_product.id, qr_type='visible') }}" alt="Visible QR Code">
+        </div>
+        <div class="small mb-3">
+          <div class="text-muted">Reference Code:</div>
+          <div class="ps-mono mb-2">{{ selected_product.visible_qr.reference_code }}</div>
+          <div class="text-muted">Encoded Verification URL:</div>
+          <div class="ps-mono">{{ visible_payload }}</div>
+        </div>
+        <a href="{{ url_for('manufacturer.serve_qr_image', product_id=selected_product.id, qr_type='visible', download=1) }}" class="btn btn-ps-primary w-100">
+          <i class="bi bi-download me-1"></i>Download Visible QR (PNG)
+        </a>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="ps-card p-4 h-100 border-danger-subtle">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="badge bg-danger-subtle text-danger">2. Confidential / Under Seal</span>
+          <span class="small text-muted">Scans: {{ selected_product.hidden_qr.total_scans if selected_product.hidden_qr else 0 }}</span>
+        </div>
+        <h2 class="h5 fw-bold mb-2">Hidden Authentication QR Code</h2>
+        <p class="small text-muted mb-3">Place beneath tamper-evident seal or scratch layer. Contains an unguessable cryptographic token linked to {{ selected_product.product_uid }}.</p>
+        <div class="ps-qr-box mb-3">
+          <img src="{{ url_for('manufacturer.serve_qr_image', product_id=selected_product.id, qr_type='hidden') }}" alt="Hidden QR Code">
+        </div>
+        <div class="small mb-3">
+          <div class="text-muted">Internal Reference ID:</div>
+          <div class="ps-mono mb-2">{{ selected_product.hidden_qr.reference_code }}</div>
+          <div class="text-muted">Confidential Token (Manufacturer-Only):</div>
+          <div class="ps-mono">{{ hidden_payload }}</div>
+        </div>
+        <a href="{{ url_for('manufacturer.serve_qr_image', product_id=selected_product.id, qr_type='hidden', download=1) }}" class="btn btn-ps-accent w-100">
+          <i class="bi bi-download me-1"></i>Download Hidden QR (PNG)
+        </a>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="ps-card p-4 text-muted">Register a product first to generate and download QR codes.</div>
+{% endif %}
+{% endblock %}

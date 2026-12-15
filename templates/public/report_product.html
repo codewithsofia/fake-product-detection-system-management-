@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Report Suspicious Product | ProductSure{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="ps-card p-4 p-md-5">
+        <div class="mb-4">
+          <div class="ps-section-label mb-1">Counterfeit Incident Reporting</div>
+          <h1 class="h3 fw-bold mb-1">Report a Suspicious Product</h1>
+          <p class="text-muted small mb-0">Submit details about suspected counterfeit items, tampered seals, or duplicate QR warnings for manufacturer investigation.</p>
+        </div>
+
+        {% if submitted_id %}
+          <div class="alert alert-success">
+            Report <strong>#{{ submitted_id }}</strong> has been logged. Thank you for helping protect supply-chain integrity.
+          </div>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('public.report_product') }}" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="product_uid" class="form-label small fw-semibold">Product ID (UID) *</label>
+              <input type="text" class="form-control ps-mono" id="product_uid" name="product_uid" value="{{ prefill_uid|default('') }}" required placeholder="e.g., PS-MED-2026-001">
+            </div>
+            <div class="col-md-6">
+              <label for="product_name" class="form-label small fw-semibold">Product Name *</label>
+              <input type="text" class="form-control" id="product_name" name="product_name" required>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="issue_description" class="form-label small fw-semibold">Issue Description *</label>
+            <textarea class="form-control" id="issue_description" name="issue_description" rows="4" required placeholder="Describe where you purchased the item, seal condition, or verification error observed."></textarea>
+          </div>
+
+          <div class="mb-3">
+            <label for="evidence_image" class="form-label small fw-semibold">Product / Packaging Photo (Optional, PNG/JPG/WEBP, max 5 MB)</label>
+            <input type="file" class="form-control" id="evidence_image" name="evidence_image" accept=".png,.jpg,.jpeg,.webp">
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label for="contact_email" class="form-label small fw-semibold">Your Contact Email *</label>
+              <input type="email" class="form-control" id="contact_email" name="contact_email" value="{{ current_user.email if current_user else '' }}" required>
+            </div>
+            <div class="col-md-6">
+              <label for="contact_phone" class="form-label small fw-semibold">Phone Number (Optional)</label>
+              <input type="text" class="form-control" id="contact_phone" name="contact_phone" value="{{ current_user.phone if current_user and current_user.phone else '' }}">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-danger px-4">Submit Suspicious Product Report</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

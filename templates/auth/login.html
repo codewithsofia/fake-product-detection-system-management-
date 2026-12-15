@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Sign In | ProductSure{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+      <div class="ps-card p-4 p-md-5">
+        <div class="mb-4">
+          <div class="ps-section-label mb-1">Account Access</div>
+          <h1 class="h4 fw-bold mb-1">Sign in to ProductSure</h1>
+          <p class="text-muted small mb-0">Select your account role to access your workspace.</p>
+        </div>
+
+        <form method="post" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="role" id="login-role-input" value="{{ selected_role|default('customer') }}">
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Account Role</label>
+            <div class="d-grid gap-2" style="grid-template-columns: 1fr 1fr;">
+              <button type="button"
+                      data-role-choice="manufacturer"
+                      class="btn {% if selected_role == 'manufacturer' %}btn-ps-primary active{% else %}btn-outline-secondary{% endif %}">
+                <i class="bi bi-building me-1"></i> Manufacturer
+              </button>
+              <button type="button"
+                      data-role-choice="customer"
+                      class="btn {% if selected_role != 'manufacturer' %}btn-ps-primary active{% else %}btn-outline-secondary{% endif %}">
+                <i class="bi bi-person me-1"></i> Customer
+              </button>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="email" class="form-label fw-semibold small">Email Address</label>
+            <input type="email" class="form-control" id="email" name="email" value="{{ email|default('') }}" required autocomplete="email" placeholder="name@company.com">
+          </div>
+
+          <div class="mb-4">
+            <label for="password" class="form-label fw-semibold small">Password</label>
+            <input type="password" class="form-control" id="password" name="password" required autocomplete="current-password" placeholder="Enter your password">
+          </div>
+
+          <button type="submit" class="btn btn-ps-accent w-100 py-2">Sign In</button>
+        </form>
+
+        <hr class="my-4">
+        <div class="small text-muted">
+          <div class="mb-2">Need an account?</div>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('auth.register_manufacturer') }}" class="btn btn-sm btn-outline-secondary">Register Manufacturer</a>
+            <a href="{{ url_for('auth.register_customer') }}" class="btn btn-sm btn-outline-secondary">Register Customer</a>
+          </div>
+          <div class="mt-3 text-muted">
+            Customers can <a href="{{ url_for('public.verify_hub') }}">verify products immediately</a> without registering.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "customer/layout.html" %}
+{% block title %}Scan History | ProductSure{% endblock %}
+
+{% block cust_content %}
+<div class="mb-4">
+  <div class="ps-section-label">Verification Records</div>
+  <h1 class="h3 fw-bold mb-0">My Scan History &amp; Reports</h1>
+</div>
+
+<div class="ps-card mb-4">
+  <div class="ps-card-header">
+    <h2 class="h6 fw-bold mb-0">Saved Verification Scans</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table ps-table mb-0">
+      <thead>
+        <tr>
+          <th>Product ID</th>
+          <th>Product Name</th>
+          <th>Verification Method</th>
+          <th>Result</th>
+          <th>Scan Date (UTC)</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in scans %}
+          <tr>
+            <td class="ps-mono">{{ s.submitted_product_uid or s.submitted_visible_ref or 'N/A' }}</td>
+            <td>{{ s.product.product_name if s.product else 'Unregistered' }}</td>
+            <td class="small">{{ s.verification_method.replace('_', ' ')|title }}</td>
+            <td>
+              <span class="badge {% if s.verification_result == 'VERIFIED' %}ps-badge-verified{% elif s.verification_result == 'SUSPICIOUS' %}ps-badge-suspicious{% else %}ps-badge-invalid{% endif %}">
+                {{ s.verification_result }}
+              </span>
+            </td>
+            <td class="small text-muted">{{ s.scanned_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td><a href="{{ url_for('public.verification_result', scan_log_id=s.id) }}" class="btn btn-sm btn-outline-primary">Result</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-4">You have not performed any scans while signed in yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="ps-card">
+  <div class="ps-card-header">
+    <h2 class="h6 fw-bold mb-0">My Submitted Reports</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table ps-table mb-0">
+      <thead>
+        <tr>
+          <th>Product ID</th>
+          <th>Product Name</th>
+          <th>Status</th>
+          <th>Submitted (UTC)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+          <tr>
+            <td class="ps-mono">{{ r.reported_product_uid }}</td>
+            <td>{{ r.reported_product_name }}</td>
+            <td><span class="badge bg-secondary-subtle text-dark">{{ r.status|replace('_',' ')|title }}</span></td>
+            <td class="small text-muted">{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="text-center text-muted py-3">No suspicious product reports submitted.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

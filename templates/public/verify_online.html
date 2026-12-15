@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Online Product Verification | ProductSure{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-10">
+      <div class="mb-4">
+        <div class="ps-section-label mb-1">Pre-Purchase Listing Check</div>
+        <h1 class="h2 fw-bold mb-2">Online Product Verification</h1>
+        <p class="text-muted mb-0">Verify whether a product advertised on an online store is officially registered in ProductSure.</p>
+      </div>
+
+      <div class="alert alert-warning border mb-4">
+        <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle me-1"></i> Scope of Online Verification</div>
+        <div class="small">
+          Online Product ID or listing QR verification confirms <strong>product registration</strong> by the manufacturer, not the physical authenticity of an undelivered item. Once your package arrives, complete <a href="{{ url_for('public.verify_physical') }}">Physical Product Verification</a> using the concealed hidden QR code.
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- Option 1: Scan Online Product QR -->
+        <div class="col-md-6">
+          <div class="ps-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h2 class="h6 fw-bold mb-0">Option 1: Scan Online Product QR Code</h2>
+              <button type="button" class="btn btn-sm btn-outline-primary" id="btn-cam-online">
+                <i class="bi bi-camera me-1"></i>Camera Scan
+              </button>
+            </div>
+            <div id="online-qr-region" class="ps-scanner-region mb-3 d-flex align-items-center justify-content-center text-muted small">
+              Camera preview or image scan area
+            </div>
+            <form method="post" action="{{ url_for('public.verify_online') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="method" value="online_qr">
+              <div class="mb-2">
+                <label class="form-label small fw-semibold">Upload Listing QR Screenshot / Image</label>
+                <input type="file" accept="image/*" class="form-control form-control-sm" id="online-qr-file">
+              </div>
+              <div class="mb-3">
+                <label for="online_qr_input" class="form-label small fw-semibold">Visible QR Code Reference / URL *</label>
+                <input type="text" class="form-control ps-mono" id="online_qr_input" name="online_qr_input" placeholder="PSV-... or verification URL" required>
+                <div id="online-qr-status" class="small mt-1"></div>
+              </div>
+              <button type="submit" class="btn btn-ps-accent w-100">Verify Online QR Code</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Option 2: Enter Product ID -->
+        <div class="col-md-6">
+          <div class="ps-card p-4 h-100 d-flex flex-column">
+            <h2 class="h6 fw-bold mb-3">Option 2: Enter Product ID Manually</h2>
+            <p class="small text-muted">
+              Enter the unique Product ID (UID) displayed on the e-commerce product page or invoice to inspect registration details, manufacturer information, and product journey records.
+            </p>
+            <form method="post" action="{{ url_for('public.verify_online') }}" class="mt-auto">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="method" value="online_product_id">
+              <div class="mb-3">
+                <label for="product_uid" class="form-label small fw-semibold">Product ID (UID) *</label>
+                <input type="text" class="form-control ps-mono" id="product_uid" name="product_uid" placeholder="e.g., PS-ELEC-2026-1042" required>
+              </div>
+              <button type="submit" class="btn btn-ps-primary w-100">Search Registered Product</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/html5-qrcode.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/qr-scanner.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const scanner = new ProductSureScanner("online-qr-region", "online_qr_input", "online-qr-status");
+  document.getElementById("btn-cam-online").addEventListener("click", () => scanner.startCamera());
+  document.getElementById("online-qr-file").addEventListener("change", (e) => {
+    if (e.target.files[0]) scanner.scanImageFile(e.target.files[0]);
+  });
+});
+</script>
+{% endblock %}

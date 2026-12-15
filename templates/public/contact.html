@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Contact | ProductSure{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="ps-card p-4 p-md-5">
+        <div class="mb-4">
+          <div class="ps-section-label mb-1">Operations &amp; Support</div>
+          <h1 class="h3 fw-bold mb-1">Contact ProductSure</h1>
+          <p class="text-muted small mb-0">Reach out for manufacturer onboarding assistance, verification inquiries, or technical integration questions.</p>
+        </div>
+
+        <form method="post" action="{{ url_for('public.contact') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Full Name *</label>
+              <input type="text" name="name" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Email Address *</label>
+              <input type="email" name="email" class="form-control" required>
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Organization / Brand (Optional)</label>
+              <input type="text" name="organization" class="form-control">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Subject *</label>
+              <input type="text" name="subject" class="form-control" required>
+            </div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label small fw-semibold">Message *</label>
+            <textarea name="message" class="form-control" rows="4" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-ps-accent px-4">Send Message</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

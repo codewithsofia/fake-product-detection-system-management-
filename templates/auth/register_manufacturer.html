@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Manufacturer Registration | ProductSure{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="ps-card p-4 p-md-5">
+        <div class="mb-4">
+          <div class="ps-section-label mb-1">Brand &amp; Manufacturer Onboarding</div>
+          <h1 class="h3 fw-bold mb-1">Register Manufacturer Account</h1>
+          <p class="text-muted small mb-0">Register your organization to issue dual QR codes, track supply-chain journeys, and anchor product authenticity hashes.</p>
+        </div>
+
+        <form method="post" action="{{ url_for('auth.register_manufacturer') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <h2 class="h6 fw-bold text-uppercase text-muted border-bottom pb-2 mb-3">Company Details</h2>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Company Name *</label>
+              <input type="text" name="company_name" class="form-control" value="{{ form_data.get('company_name','') }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Business Registration Number *</label>
+              <input type="text" name="registration_number" class="form-control" value="{{ form_data.get('registration_number','') }}" required placeholder="e.g., REG-2026-88412">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Industry *</label>
+              <input type="text" name="industry" class="form-control" value="{{ form_data.get('industry','') }}" required placeholder="e.g., Pharmaceuticals, Electronics">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Country *</label>
+              <input type="text" name="country" class="form-control" value="{{ form_data.get('country','') }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Corporate Website</label>
+              <input type="url" name="website" class="form-control" value="{{ form_data.get('website','') }}" placeholder="https://example.com">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Support / Verification Contact Email</label>
+              <input type="email" name="contact_email" class="form-control" value="{{ form_data.get('contact_email','') }}">
+            </div>
+            <div class="col-md-8">
+              <label class="form-label fw-semibold small">Registered Business Address *</label>
+              <input type="text" name="address" class="form-control" value="{{ form_data.get('address','') }}" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold small">Company Phone</label>
+              <input type="text" name="contact_phone" class="form-control" value="{{ form_data.get('contact_phone','') }}">
+            </div>
+          </div>
+
+          <h2 class="h6 fw-bold text-uppercase text-muted border-bottom pb-2 mb-3">Primary Administrator Account</h2>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Administrator Full Name *</label>
+              <input type="text" name="full_name" class="form-control" value="{{ form_data.get('full_name','') }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Login Email *</label>
+              <input type="email" name="email" class="form-control" value="{{ form_data.get('email','') }}" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold small">Phone</label>
+              <input type="text" name="phone" class="form-control" value="{{ form_data.get('phone','') }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold small">Password * (min 8 chars)</label>
+              <input type="password" name="password" class="form-control" required minlength="8">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold small">Confirm Password *</label>
+              <input type="password" name="confirm_password" class="form-control" required minlength="8">
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center">
+            <a href="{{ url_for('auth.login', role='manufacturer') }}" class="small text-decoration-none">Already registered? Sign in</a>
+            <button type="submit" class="btn btn-ps-accent px-4">Create Manufacturer Account</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

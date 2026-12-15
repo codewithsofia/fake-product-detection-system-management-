@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}How It Works | ProductSure{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-10">
+      <div class="ps-section-label mb-1">Verification Workflow</div>
+      <h1 class="h2 fw-bold mb-4">How ProductSure Authenticates Products</h1>
+
+      <div class="row g-4 mb-4">
+        <div class="col-md-4">
+          <div class="ps-card p-4 h-100">
+            <div class="badge bg-primary mb-2">Step 1</div>
+            <h2 class="h6 fw-bold">Manufacturer Registration &amp; Dual QR</h2>
+            <p class="small text-muted mb-0">
+              Manufacturers register product batch details. The system generates a public visible QR reference for outer packaging and a separate unguessable hidden QR token for inside the tamper-evident seal, then anchors the SHA-256 record hash on-chain.
+            </p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="ps-card p-4 h-100">
+            <div class="badge bg-primary mb-2">Step 2</div>
+            <h2 class="h6 fw-bold">Supply-Chain Journey Logging</h2>
+            <p class="small text-muted mb-0">
+              Authorized stages (Manufacturer &rarr; Distributor &rarr; Retailer &rarr; Customer) are recorded as immutable events. Any correction is appended as a new audited correction event without altering past history.
+            </p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="ps-card p-4 h-100">
+            <div class="badge bg-primary mb-2">Step 3</div>
+            <h2 class="h6 fw-bold">Customer Dual-QR Verification</h2>
+            <p class="small text-muted mb-0">
+              Customers scan the visible QR to inspect product details, then scan the hidden QR after opening the seal. Both codes must match the same product and pass duplicate scan checks to return a VERIFIED result.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="ps-card p-4">
+        <h2 class="h5 fw-bold mb-3">Understanding Verification Outcomes</h2>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <div class="p-3 rounded ps-status-verified h-100">
+              <div class="fw-bold mb-1">VERIFIED</div>
+              <div class="small">Visible QR is valid, hidden QR matches the registered product, and no unresolved security issue or abnormal cloning pattern exists.</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="p-3 rounded ps-status-suspicious h-100">
+              <div class="fw-bold mb-1">SUSPICIOUS</div>
+              <div class="small">Repeated hidden QR scans across multiple sessions/locations or an active manufacturer recall/alert requires caution and further verification.</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="p-3 rounded ps-status-invalid h-100">
+              <div class="fw-bold mb-1">INVALID / FAKE WARNING</div>
+              <div class="small">Product ID or QR token is unregistered, or the visible and hidden QR codes do not match the same product record.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

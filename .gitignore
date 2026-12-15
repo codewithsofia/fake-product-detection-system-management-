@@ -1,0 +1,44 @@
+# Environment & Secrets
+.env
+.env.local
+*.pem
+*.key
+
+# Python Virtual Environments & Bytecode
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Flask Instance & Runtime Generated Files
+instance/
+static/uploads/products/*
+!static/uploads/products/.gitkeep
+static/uploads/reports/*
+!static/uploads/reports/.gitkeep
+
+# Hardhat / Node.js
+blockchain/node_modules/
+blockchain/cache/
+blockchain/artifacts/
+blockchain/typechain-types/
+blockchain/deployment.json
+npm-debug.log*
+
+# Databases & Logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

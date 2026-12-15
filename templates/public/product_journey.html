@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Product Journey: {{ product.product_name }} | ProductSure{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <div>
+          <div class="ps-section-label mb-1">Supply-Chain Provenance</div>
+          <h1 class="h2 fw-bold mb-1">Product Journey Timeline</h1>
+          <div class="small text-muted">
+            {{ product.product_name }} &bull; Product ID: <span class="ps-mono">{{ product.product_uid }}</span>
+          </div>
+        </div>
+        <a href="{{ url_for('public.product_details', product_uid=product.product_uid) }}" class="btn btn-sm btn-outline-secondary">
+          Back to Product Details
+        </a>
+      </div>
+
+      <div class="ps-card p-4">
+        {% if events %}
+          <div class="ps-timeline">
+            {% for ev in events %}
+              {% set ev_bc = event_verifications.get(ev.id) %}
+              <div class="ps-timeline-item">
+                <span class="ps-timeline-dot {% if ev.status == 'Correction' %}correction{% endif %}"></span>
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                  <div>
+                    <span class="badge bg-primary-subtle text-primary me-1">{{ ev.stage }}</span>
+                    <span class="badge {% if ev.status == 'Correction' %}bg-warning-subtle text-warning-emphasis{% else %}bg-light text-dark border{% endif %}">
+                      {{ ev.status }}
+                    </span>
+                    {% if ev.corrects_event_id %}
+                      <span class="badge bg-secondary-subtle text-secondary">Correction for Event #{{ ev.corrects_event_id }}</span>
+                    {% endif %}
+                  </div>
+                  <div class="small text-muted">{{ ev.event_timestamp.strftime('%Y-%m-%d %H:%M UTC') }}</div>
+                </div>
+                <div class="fw-semibold mt-2">{{ ev.organization_name }}</div>
+                <div class="small text-muted">
+                  <i class="bi bi-geo-alt me-1"></i>{{ ev.location }} &bull; Ref: <span class="ps-mono">{{ ev.reference_number }}</span>
+                </div>
+                {% if ev.notes %}
+                  <div class="small mt-1 text-dark">{{ ev.notes }}</div>
+                {% endif %}
+                <div class="mt-2 small">
+                  <span class="text-muted">Event Hash:</span> <span class="ps-mono">{{ ev.record_hash[:24] }}...</span>
+                  {% if ev_bc and ev_bc.on_chain_verified %}
+                    <span class="badge bg-success-subtle text-success ms-2">On-Chain Verified</span>
+                  {% elif ev_bc and ev_bc.tx_hash %}
+                    <span class="badge bg-info-subtle text-info-emphasis ms-2">Tx Recorded</span>
+                  {% else %}
+                    <span class="badge bg-light text-muted border ms-2">Off-Chain Hash Only</span>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">No authorized journey events have been logged for this product yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

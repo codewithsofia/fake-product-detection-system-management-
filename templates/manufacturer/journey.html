@@ -1,0 +1,154 @@
+{% extends "manufacturer/layout.html" %}
+{% block title %}Product Journey Management | ProductSure{% endblock %}
+
+{% block mfg_content %}
+<div class="mb-4">
+  <div class="ps-section-label">Supply Chain Traceability</div>
+  <h1 class="h3 fw-bold mb-1">Product Journey Management</h1>
+  <p class="text-muted small mb-0">Record authorized supply-chain milestones. Completed journey records are immutable; any correction must be recorded as a new audited correction event.</p>
+</div>
+
+<div class="ps-card p-3 mb-4">
+  <form method="get" action="{{ url_for('manufacturer.journey_management') }}" class="row g-2 align-items-end">
+    <div class="col-md-8">
+      <label class="form-label small fw-semibold">Select Product</label>
+      <select name="product_id" class="form-select form-select-sm" onchange="this.form.submit()">
+        {% for p in products %}
+          <option value="{{ p.id }}" {% if selected_product and selected_product.id == p.id %}selected{% endif %}>
+            {{ p.product_uid }} &mdash; {{ p.product_name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <button type="submit" class="btn btn-sm btn-ps-primary">View Journey</button>
+    </div>
+  </form>
+</div>
+
+{% if selected_product %}
+  <div class="row g-4">
+    <!-- Visual Timeline -->
+    <div class="col-lg-7">
+      <div class="ps-card p-4">
+        <h2 class="h6 fw-bold mb-3">Authorized Journey Timeline ({{ selected_product.product_uid }})</h2>
+        {% if events %}
+          <div class="ps-timeline">
+            {% for ev in events %}
+              {% set ev_bc = event_verifications.get(ev.id) %}
+              <div class="ps-timeline-item">
+                <span class="ps-timeline-dot {% if ev.status == 'Correction' %}correction{% endif %}"></span>
+                <div class="d-flex justify-content-between flex-wrap gap-2">
+                  <div>
+                    <span class="badge bg-primary-subtle text-primary">{{ ev.stage }}</span>
+                    <span class="badge bg-light text-dark border">{{ ev.status }}</span>
+                    <span class="small text-muted ms-1">#{{ ev.id }}</span>
+                  </div>
+                  <span class="small text-muted">{{ ev.event_timestamp.strftime('%Y-%m-%d %H:%M') }}</span>
+                </div>
+                <div class="fw-semibold mt-1">{{ ev.organization_name }}</div>
+                <div class="small text-muted">{{ ev.location }} &bull; Ref: <span class="ps-mono">{{ ev.reference_number }}</span></div>
+                {% if ev.notes %}
+                  <div class="small mt-1">{{ ev.notes }}</div>
+                {% endif %}
+                <div class="mt-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                  <span class="small">
+                    {% if ev_bc and ev_bc.on_chain_verified %}
+                      <span class="badge bg-success-subtle text-success">On-Chain Verified</span>
+                    {% elif ev_bc and ev_bc.tx_hash %}
+                      <span class="badge bg-info-subtle text-info-emphasis">Tx Recorded</span>
+                    {% else %}
+                      <span class="badge bg-secondary-subtle text-secondary">Hash Recorded</span>
+                    {% endif %}
+                  </span>
+                  <button type="button" class="btn btn-sm btn-link p-0 small" onclick="prepareCorrection({{ ev.id }}, '{{ ev.stage }}')">
+                    Log Correction Event
+                  </button>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No journey events recorded yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Add Event / Correction Form -->
+    <div class="col-lg-5">
+      <div class="ps-card p-4">
+        <h2 class="h6 fw-bold mb-3" id="journey-form-title">Record New Journey Event</h2>
+        <form method="post" action="{{ url_for('manufacturer.journey_management', product_id=selected_product.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="product_id" value="{{ selected_product.id }}">
+          <input type="hidden" name="corrects_event_id" id="corrects_event_id" value="">
+
+          <div id="correction-banner" class="alert alert-warning small d-none">
+            Recording an immutable correction for Event #<span id="corr-id-label"></span>.
+            <button type="button" class="btn-close float-end" onclick="clearCorrection()"></button>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Stage *</label>
+            <select name="stage" id="journey-stage" class="form-select form-select-sm" required>
+              <option value="Manufacturer">Manufacturer</option>
+              <option value="Distributor">Distributor</option>
+              <option value="Retailer">Retailer</option>
+              <option value="Customer">Customer</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Organization / Responsible Party *</label>
+            <input type="text" name="organization_name" class="form-control form-control-sm" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Location *</label>
+            <input type="text" name="location" class="form-control form-control-sm" required placeholder="Facility / City, Country">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Date &amp; Time *</label>
+            <input type="datetime-local" name="event_timestamp" class="form-control form-control-sm" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Shipment / Reference Number *</label>
+            <input type="text" name="reference_number" class="form-control form-control-sm ps-mono" required placeholder="e.g., SHP-2026-9941">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Status *</label>
+            <select name="status" id="journey-status" class="form-select form-select-sm" required>
+              <option value="Completed">Completed</option>
+              <option value="In Transit">In Transit</option>
+              <option value="Handed Over">Handed Over</option>
+              <option value="Correction">Correction</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Notes</label>
+            <textarea name="notes" class="form-control form-control-sm" rows="2"></textarea>
+          </div>
+          <button type="submit" class="btn btn-ps-accent btn-sm w-100">Record Immutable Journey Event</button>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function prepareCorrection(eventId, stage) {
+  document.getElementById("corrects_event_id").value = eventId;
+  document.getElementById("corr-id-label").textContent = eventId;
+  document.getElementById("correction-banner").classList.remove("d-none");
+  document.getElementById("journey-stage").value = stage;
+  document.getElementById("journey-status").value = "Correction";
+  document.getElementById("journey-form-title").textContent = "Record Correction Event";
+}
+function clearCorrection() {
+  document.getElementById("corrects_event_id").value = "";
+  document.getElementById("correction-banner").classList.add("d-none");
+  document.getElementById("journey-status").value = "Completed";
+  document.getElementById("journey-form-title").textContent = "Record New Journey Event";
+}
+</script>
+{% endblock %}

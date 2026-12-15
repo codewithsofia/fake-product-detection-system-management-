@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="ps-workspace">
+  <aside class="ps-sidebar">
+    <div class="d-flex justify-content-between align-items-center d-lg-block">
+      <div class="ps-sidebar-title mb-0 mb-lg-2">Manufacturer Workspace</div>
+      <button class="btn btn-sm btn-outline-light d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#mfgSidebarNav" aria-expanded="false" aria-controls="mfgSidebarNav">
+        <i class="bi bi-list me-1"></i>Menu
+      </button>
+    </div>
+    <nav class="nav flex-column collapse d-lg-flex mt-2 mt-lg-0" id="mfgSidebarNav">
+      <a class="nav-link {% if request.endpoint == 'manufacturer.dashboard' %}active{% endif %}" href="{{ url_for('manufacturer.dashboard') }}">
+        <i class="bi bi-speedometer2"></i> Overview
+      </a>
+      <a class="nav-link {% if request.endpoint == 'manufacturer.profile' %}active{% endif %}" href="{{ url_for('manufacturer.profile') }}">
+        <i class="bi bi-building"></i> Company Profile
+      </a>
+      <a class="nav-link {% if request.endpoint == 'manufacturer.add_product' %}active{% endif %}" href="{{ url_for('manufacturer.add_product') }}">
+        <i class="bi bi-plus-square"></i> Register Product
+      </a>
+      <a class="nav-link {% if request.endpoint in ('manufacturer.manage_products', 'manufacturer.product_detail') %}active{% endif %}" href="{{ url_for('manufacturer.manage_products') }}">
+        <i class="bi bi-box-seam"></i> Manage Products
+      </a>
+      <a class="nav-link {% if request.endpoint == 'manufacturer.qr_codes' %}active{% endif %}" href="{{ url_for('manufacturer.qr_codes') }}">
+        <i class="bi bi-qr-code"></i> QR Code Generation
+      </a>
+      <a class="nav-link {% if request.endpoint == 'manufacturer.journey_management' %}active{% endif %}" href="{{ url_for('manufacturer.journey_management') }}">
+        <i class="bi bi-diagram-3"></i> Product Journey
+      </a>
+      <a class="nav-link {% if request.endpoint == 'manufacturer.certificates' %}active{% endif %}" href="{{ url_for('manufacturer.certificates') }}">
+        <i class="bi bi-file-earmark-check"></i> Certificates
+      </a>
+      <a class="nav-link {% if request.endpoint == 'manufacturer.scan_activity' %}active{% endif %}" href="{{ url_for('manufacturer.scan_activity') }}">
+        <i class="bi bi-activity"></i> Scan Activity
+      </a>
+    </nav>
+  </aside>
+
+  <section class="ps-workspace-main">
+    {% block mfg_content %}{% endblock %}
+  </section>
+</div>
+{% endblock %}

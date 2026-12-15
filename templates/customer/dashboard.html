@@ -1,0 +1,84 @@
+{% extends "customer/layout.html" %}
+{% block title %}Customer Dashboard | ProductSure{% endblock %}
+
+{% block cust_content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <div class="ps-section-label">Customer Portal</div>
+    <h1 class="h3 fw-bold mb-0">Welcome, {{ current_user.full_name }}</h1>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('public.verify_physical') }}" class="btn btn-ps-accent btn-sm">Physical Dual-QR Check</a>
+    <a href="{{ url_for('public.verify_online') }}" class="btn btn-outline-primary btn-sm">Online Listing Check</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="ps-card p-3"><div class="ps-stat-label">Total Verifications</div><div class="ps-stat-value">{{ total_scans }}</div></div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="ps-card p-3"><div class="ps-stat-label">Verified Authentic</div><div class="ps-stat-value text-success">{{ verified_count }}</div></div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="ps-card p-3"><div class="ps-stat-label">Flagged / Invalid</div><div class="ps-stat-value text-warning">{{ flagged_count }}</div></div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="ps-card p-3"><div class="ps-stat-label">Submitted Reports</div><div class="ps-stat-value">{{ reports_count }}</div></div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="ps-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-2">Physical Product Verification</h2>
+      <p class="small text-muted mb-3">Scan the outer visible QR code and concealed hidden authentication QR inside the packaging to confirm authenticity.</p>
+      <a href="{{ url_for('public.verify_physical') }}" class="btn btn-sm btn-ps-accent">Verify Physical Product</a>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="ps-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-2">Online Product Verification</h2>
+      <p class="small text-muted mb-3">Scan a QR code from an online listing or enter a Product ID to confirm official manufacturer registration before ordering.</p>
+      <a href="{{ url_for('public.verify_online') }}" class="btn btn-sm btn-ps-primary">Verify Online Product</a>
+    </div>
+  </div>
+</div>
+
+<div class="ps-card">
+  <div class="ps-card-header d-flex justify-content-between align-items-center">
+    <h2 class="h6 fw-bold mb-0">Recent Verification History</h2>
+    <a href="{{ url_for('customer.scan_history') }}" class="small text-decoration-none">Full History</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table ps-table mb-0">
+      <thead>
+        <tr>
+          <th>Product ID</th>
+          <th>Method</th>
+          <th>Result</th>
+          <th>Scan Date (UTC)</th>
+          <th>Report</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in recent_scans %}
+          <tr>
+            <td class="ps-mono">{{ s.submitted_product_uid or s.submitted_visible_ref or 'N/A' }}</td>
+            <td class="small">{{ s.verification_method.replace('_',' ')|title }}</td>
+            <td>
+              <span class="badge {% if s.verification_result == 'VERIFIED' %}ps-badge-verified{% elif s.verification_result == 'SUSPICIOUS' %}ps-badge-suspicious{% else %}ps-badge-invalid{% endif %}">
+                {{ s.verification_result }}
+              </span>
+            </td>
+            <td class="small text-muted">{{ s.scanned_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td><a href="{{ url_for('public.verification_result', scan_log_id=s.id) }}" class="btn btn-sm btn-outline-secondary">View Result</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No verifications saved yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

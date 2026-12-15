@@ -1,0 +1,151 @@
+{% extends "manufacturer/layout.html" %}
+{% block title %}Scan Activity &amp; Alerts | ProductSure{% endblock %}
+
+{% block mfg_content %}
+<div class="mb-4">
+  <div class="ps-section-label">Security Monitoring</div>
+  <h1 class="h3 fw-bold mb-1">Scan Activity &amp; Duplicate QR Investigation</h1>
+  <p class="text-muted small mb-0">Monitor verification attempts, investigate flagged patterns, and respond to customer counterfeit reports. Repeated scans are evaluated by session and location patterns before classifying as suspicious.</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-2"><div class="ps-card p-3"><div class="ps-stat-label">Total Scans</div><div class="ps-stat-value">{{ total_scans }}</div></div></div>
+  <div class="col-6 col-lg-2"><div class="ps-card p-3"><div class="ps-stat-label">Verified</div><div class="ps-stat-value text-success">{{ successful_scans }}</div></div></div>
+  <div class="col-6 col-lg-2"><div class="ps-card p-3"><div class="ps-stat-label">Failed / Invalid</div><div class="ps-stat-value text-danger">{{ failed_scans }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="ps-card p-3"><div class="ps-stat-label">Repeated Scans</div><div class="ps-stat-value">{{ repeated_scans }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="ps-card p-3"><div class="ps-stat-label">Suspicious Scans</div><div class="ps-stat-value text-warning">{{ suspicious_scans }}</div></div></div>
+</div>
+
+<!-- Suspicious Alerts -->
+<div class="ps-card mb-4">
+  <div class="ps-card-header">
+    <h2 class="h6 fw-bold mb-0">Flagged Suspicious Activities</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table ps-table mb-0">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Pattern / Severity</th>
+          <th>Description</th>
+          <th>Count</th>
+          <th>Status &amp; Review</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in alerts %}
+          <tr>
+            <td class="ps-mono">{{ a.product.product_uid if a.product else 'Unregistered' }}</td>
+            <td>
+              <span class="badge bg-secondary-subtle text-dark">{{ a.activity_type }}</span>
+              <span class="badge {% if a.severity in ('high','critical') %}bg-danger-subtle text-danger{% elif a.severity == 'medium' %}bg-warning-subtle text-warning-emphasis{% else %}bg-info-subtle text-info-emphasis{% endif %}">
+                {{ a.severity|upper }}
+              </span>
+            </td>
+            <td class="small">{{ a.description }}</td>
+            <td class="fw-semibold">{{ a.occurrence_count }}</td>
+            <td style="min-width: 260px;">
+              <form method="post" action="{{ url_for('manufacturer.scan_activity') }}" class="d-flex gap-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action_type" value="update_alert">
+                <input type="hidden" name="alert_id" value="{{ a.id }}">
+                <select name="status" class="form-select form-select-sm">
+                  <option value="open" {% if a.status == 'open' %}selected{% endif %}>Open</option>
+                  <option value="investigating" {% if a.status == 'investigating' %}selected{% endif %}>Investigating</option>
+                  <option value="resolved_benign" {% if a.status == 'resolved_benign' %}selected{% endif %}>Resolved (Benign)</option>
+                  <option value="confirmed_counterfeit" {% if a.status == 'confirmed_counterfeit' %}selected{% endif %}>Confirmed Counterfeit</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-ps-primary">Save</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-center text-muted py-3">No suspicious activity alerts flagged.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Customer Reports -->
+<div class="ps-card mb-4">
+  <div class="ps-card-header">
+    <h2 class="h6 fw-bold mb-0">Customer Suspicious Product Reports</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table ps-table mb-0">
+      <thead>
+        <tr>
+          <th>Product ID</th>
+          <th>Issue</th>
+          <th>Reporter</th>
+          <th>Status Update</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+          <tr>
+            <td class="ps-mono">{{ r.reported_product_uid }}</td>
+            <td class="small">{{ r.issue_description }}</td>
+            <td class="small">{{ r.contact_email }}</td>
+            <td style="min-width: 240px;">
+              <form method="post" action="{{ url_for('manufacturer.scan_activity') }}" class="d-flex gap-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action_type" value="update_report">
+                <input type="hidden" name="report_id" value="{{ r.id }}">
+                <select name="status" class="form-select form-select-sm">
+                  <option value="submitted" {% if r.status == 'submitted' %}selected{% endif %}>Submitted</option>
+                  <option value="under_review" {% if r.status == 'under_review' %}selected{% endif %}>Under Review</option>
+                  <option value="resolved" {% if r.status == 'resolved' %}selected{% endif %}>Resolved</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-ps-primary">Save</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="text-center text-muted py-3">No customer reports submitted for your products.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Scan Logs Table -->
+<div class="ps-card">
+  <div class="ps-card-header">
+    <h2 class="h6 fw-bold mb-0">Scan Log History</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table ps-table mb-0">
+      <thead>
+        <tr>
+          <th>Timestamp (UTC)</th>
+          <th>Product ID</th>
+          <th>Method</th>
+          <th>Result</th>
+          <th>Repeats</th>
+          <th>Location</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in scans %}
+          <tr>
+            <td class="small text-muted">{{ s.scanned_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            <td class="ps-mono">{{ s.submitted_product_uid or s.submitted_visible_ref or 'N/A' }}</td>
+            <td class="small">{{ s.verification_method.replace('_', ' ')|title }}</td>
+            <td>
+              <span class="badge {% if s.verification_result == 'VERIFIED' %}ps-badge-verified{% elif s.verification_result == 'SUSPICIOUS' %}ps-badge-suspicious{% else %}ps-badge-invalid{% endif %}">
+                {{ s.verification_result }}
+              </span>
+            </td>
+            <td class="small">{{ s.repeated_scan_count }}</td>
+            <td class="small text-muted">{{ s.scan_location or 'Not shared' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-3">No scan logs recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

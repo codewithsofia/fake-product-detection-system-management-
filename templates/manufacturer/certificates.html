@@ -1,0 +1,66 @@
+{% extends "manufacturer/layout.html" %}
+{% block title %}Certificate Management | ProductSure{% endblock %}
+
+{% block mfg_content %}
+<div class="mb-4">
+  <div class="ps-section-label">Digital Certificates</div>
+  <h1 class="h3 fw-bold mb-1">Authenticity Certificate Management</h1>
+  <p class="text-muted small mb-0">Issue downloadable PDF Product Registration Certificates for products with valid dual-QR setup.</p>
+</div>
+
+<div class="ps-card p-4 mb-4">
+  <h2 class="h6 fw-bold mb-3">Issue Registration Certificate</h2>
+  <form method="post" action="{{ url_for('manufacturer.certificates') }}" class="row g-2 align-items-end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-8">
+      <label class="form-label small fw-semibold">Select Product</label>
+      <select name="product_id" class="form-select form-select-sm" required>
+        {% for p in products %}
+          <option value="{{ p.id }}">{{ p.product_uid }} &mdash; {{ p.product_name }} (Batch {{ p.batch_number }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <button type="submit" class="btn btn-sm btn-ps-accent w-100">Generate PDF Certificate</button>
+    </div>
+  </form>
+</div>
+
+<div class="ps-card">
+  <div class="ps-card-header">
+    <h2 class="h6 fw-bold mb-0">Issued Certificates</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table ps-table mb-0">
+      <thead>
+        <tr>
+          <th>Certificate Number</th>
+          <th>Product</th>
+          <th>Type</th>
+          <th>Blockchain Tx</th>
+          <th>Issued (UTC)</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in certificates %}
+          <tr>
+            <td class="ps-mono fw-semibold">{{ c.certificate_number }}</td>
+            <td>{{ c.product.product_name }} <div class="small text-muted ps-mono">{{ c.product.product_uid }}</div></td>
+            <td class="small">{{ 'Registration Certificate' if c.certificate_type == 'registration_certificate' else 'Physical Proof' }}</td>
+            <td class="ps-mono small">{{ (c.blockchain_tx_hash[:14] ~ '...') if c.blockchain_tx_hash else 'Not anchored' }}</td>
+            <td class="small text-muted">{{ c.issued_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>
+              <a href="{{ url_for('manufacturer.download_certificate', cert_number=c.certificate_number) }}" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF
+              </a>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No certificates issued yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
