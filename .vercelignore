@@ -1,0 +1,15 @@
+.env
+.env.local
+.vercel
+.git
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+instance/
+blockchain/node_modules/
+blockchain/cache/
+blockchain/artifacts/
+blockchain/typechain-types/
+tests/

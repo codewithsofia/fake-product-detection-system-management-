@@ -8,19 +8,31 @@ from config import Config
 from models import User, db
 from routes import register_blueprints
 
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+
 migrate = Migrate()
 csrf = CSRFProtect()
 
 
 def create_app(config_class=Config) -> Flask:
-    app = Flask(__name__)
+    app = Flask(
+        __name__,
+        template_folder=os.path.join(BASE_DIR, "templates"),
+        static_folder=os.path.join(BASE_DIR, "static"),
+    )
     app.config.from_object(config_class)
 
-    # Ensure required upload and private storage directories exist
-    os.makedirs(os.path.join(app.config["UPLOAD_FOLDER"], "products"), exist_ok=True)
-    os.makedirs(os.path.join(app.config["UPLOAD_FOLDER"], "reports"), exist_ok=True)
-    os.makedirs(os.path.join(app.config["PRIVATE_STORAGE_FOLDER"], "qr_codes"), exist_ok=True)
-    os.makedirs(os.path.join(app.config["PRIVATE_STORAGE_FOLDER"], "certificates"), exist_ok=True)
+    # Ensure required upload and private storage directories exist (safe on read-only serverless FS)
+    for folder_path in (
+        os.path.join(app.config["UPLOAD_FOLDER"], "products"),
+        os.path.join(app.config["UPLOAD_FOLDER"], "reports"),
+        os.path.join(app.config["PRIVATE_STORAGE_FOLDER"], "qr_codes"),
+        os.path.join(app.config["PRIVATE_STORAGE_FOLDER"], "certificates"),
+    ):
+        try:
+            os.makedirs(folder_path, exist_ok=True)
+        except OSError:
+            pass
 
     db.init_app(app)
     migrate.init_app(app, db)

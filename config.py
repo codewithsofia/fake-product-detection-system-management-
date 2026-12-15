@@ -31,7 +31,10 @@ class Config:
     # Session and Cookie Security
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "false").lower() == "true"
+    SESSION_COOKIE_SECURE = os.environ.get(
+        "SESSION_COOKIE_SECURE",
+        "true" if os.environ.get("VERCEL") else "false",
+    ).lower() == "true"
     PERMANENT_SESSION_LIFETIME = timedelta(hours=8)
 
     # CSRF Protection
@@ -41,9 +44,15 @@ class Config:
     # File Upload Limits & Paths
     MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH", 5 * 1024 * 1024))
     ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
-    UPLOAD_FOLDER = os.path.join(BASE_DIR, os.environ.get("UPLOAD_FOLDER", "static/uploads"))
-    PRIVATE_STORAGE_FOLDER = os.path.join(
-        BASE_DIR, os.environ.get("PRIVATE_STORAGE_FOLDER", "instance/storage")
+    UPLOAD_FOLDER = (
+        "/tmp/productsure/uploads"
+        if os.environ.get("VERCEL")
+        else os.path.join(BASE_DIR, os.environ.get("UPLOAD_FOLDER", "static/uploads"))
+    )
+    PRIVATE_STORAGE_FOLDER = (
+        "/tmp/productsure/storage"
+        if os.environ.get("VERCEL")
+        else os.path.join(BASE_DIR, os.environ.get("PRIVATE_STORAGE_FOLDER", "instance/storage"))
     )
 
     # Blockchain Integration (Local Hardhat Testnet by default)
